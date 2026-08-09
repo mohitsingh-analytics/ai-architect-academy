@@ -1326,232 +1326,445 @@ window.QUESTION_BANK = [
     "answer": 1,
     "explanation": "OPEN prevents calls for a configured period, protecting the caller and dependency. The deeper architectural point is to understand the reason behind this decision, the failure or scale scenario it addresses, and what trade-off it introduces. In an interview or production discussion, don't stop at naming the pattern: be able to explain when you would choose it, when you would avoid it, and how you would observe or operate it in production.",
     "code": "if circuit.is_open():\n    return temporary_unavailable()"
-  },
-      // =========================
-    // DAY 129 — EVENT-DRIVEN ARCHITECTURE
-    // =========================
-
-    {
-        id: "D129-Q01",
-        day: 129,
-        topic: "Queue vs Threading",
-        difficulty: "Intermediate",
-        type: "Conceptual",
-
-        question:
-            "A Python application uses Queue but does not create any additional threads. " +
-            "Is the Queue still useful?",
-
-        options: [
-            "No. A Queue only works when multiple threads exist.",
-            "Yes. A Queue can manage and hold work even if processing happens synchronously.",
-            "No. Queue automatically creates worker threads.",
-            "Yes, but Queue always makes the application asynchronous."
-        ],
-
-        correctAnswer: 1,
-
-        explanation:
-            "The Queue and threading solve different problems. " +
-            "A Queue provides a mechanism to safely hold and transfer work between a producer and consumer. " +
-            "Threading provides additional execution paths that can run concurrently. " +
-            "Therefore, a Queue can exist without threading. In that case, the same execution flow can put work into " +
-            "the Queue and later consume it synchronously. The important architectural distinction is: Queue manages " +
-            "work; the worker performs work; threading is one possible mechanism for concurrent execution."
     },
-
     {
-        id: "D129-Q02",
-        day: 129,
-        topic: "Queue Blocking Behavior",
-        difficulty: "Advanced",
-        type: "Code Analysis",
+    id: "D129-Q01",
+    day: 129,
+    topic: "Queue vs Threading",
+    difficulty: "Intermediate",
+    type: "Direct",
 
-        question:
-            "A worker executes job = job_queue.get(). The queue is currently empty. " +
-            "What normally happens?",
+    question: "A Python application uses Queue but does not create any additional threads. Is the Queue still useful?",
 
-        options: [
-            "The worker immediately receives None and continues.",
-            "The worker crashes because there is no job.",
-            "The worker waits until a job becomes available.",
-            "The Queue automatically creates a new job."
-        ],
+    options: [
+        "No. A Queue only works when multiple threads exist.",
+        "Yes. A Queue can manage and hold work even if processing happens synchronously.",
+        "No. Queue automatically creates worker threads.",
+        "Yes, but Queue always makes the application asynchronous."
+    ],
 
-        correctAnswer: 2,
+    correctAnswer: 1,
 
-        explanation:
-            "Queue.get() is normally a blocking operation. When the queue is empty, the worker waits rather than " +
-            "continuing with an invalid job. When another part of the application executes queue.put(job), the waiting " +
-            "worker can receive that job and continue processing. This is one of the key mechanisms behind our Day 125 " +
-            "example: the worker was already running, but it was waiting because there was no work available."
-    },
+    explanation:
+        "Queue and threading solve different problems. A Queue provides a mechanism to safely hold and transfer work between a producer and consumer. Threading provides additional execution paths that can run concurrently. Therefore, a Queue can exist without threading. In that case, the same execution flow can put work into the Queue and later consume it synchronously. The architectural distinction is: Queue manages work; Worker processes work; threading is one possible mechanism for concurrent execution."
+},
 
-    {
-        id: "D129-Q03",
-        day: 129,
-        topic: "Worker Model",
-        difficulty: "Advanced",
-        type: "Architecture",
+{
+    id: "D129-Q02",
+    day: 129,
+    topic: "Queue Blocking Behavior",
+    difficulty: "Advanced",
+    type: "Code Analysis",
 
-        question:
-            "A document platform receives 5,000 uploads. Why is a Queue + Worker architecture generally better than " +
-            "making every API request synchronously perform ingestion, chunking, embedding and vector database writes?",
+    question: "A worker executes job = job_queue.get(). The queue is currently empty. What normally happens?",
 
-        options: [
-            "Because the Queue removes the need for any processing.",
-            "Because the Queue buffers incoming work, allows controlled background processing and prevents every user request from waiting for the full workflow.",
-            "Because workers guarantee that every job will succeed.",
-            "Because using a Queue eliminates the need for monitoring and retries."
-        ],
+    options: [
+        "The worker immediately receives None and continues.",
+        "The worker crashes because there is no job.",
+        "The worker waits until a job becomes available.",
+        "The Queue automatically creates a new job."
+    ],
 
-        correctAnswer: 1,
+    correctAnswer: 2,
 
-        explanation:
-            "The important benefit is decoupling request acceptance from long-running processing. The API can accept " +
-            "the document and return a job ID while workers process the ingestion in the background. The Queue acts as " +
-            "a buffer when incoming demand is higher than the current processing capacity. Workers can then consume jobs " +
-            "at a controlled rate. This improves user experience, protects downstream services and allows the processing " +
-            "layer to scale independently. It does not eliminate failures, monitoring or retries."
-    },
+    explanation:
+        "Queue.get() is normally a blocking operation. When the queue is empty, the worker waits rather than continuing with an invalid job. When another part of the application executes queue.put(job), the waiting worker can receive that job and continue processing. This is the key behavior demonstrated in our worker example."
+},
 
-    {
-        id: "D129-Q04",
-        day: 129,
-        topic: "Threading vs Async",
-        difficulty: "Advanced",
-        type: "Conceptual",
+{
+    id: "D129-Q03",
+    day: 129,
+    topic: "Worker Model",
+    difficulty: "Advanced",
+    type: "Situational",
 
-        question:
-            "Which statement best describes the relationship between async programming and multithreading?",
+    question: "A document platform receives 5,000 uploads. Why is a Queue + Worker architecture generally better than making every API request synchronously perform ingestion, chunking, embedding and vector database writes?",
 
-        options: [
-            "Async and threading are exactly the same mechanism.",
-            "Async always creates one new thread for every task.",
-            "They are different approaches to concurrency. Async uses cooperative scheduling with an event loop, while threading uses multiple threads as execution paths.",
-            "Threading is only used for databases and async is only used for APIs."
-        ],
+    options: [
+        "Because the Queue removes the need for processing.",
+        "Because the Queue buffers incoming work, allows controlled background processing and prevents every user request from waiting for the full workflow.",
+        "Because workers guarantee that every job will succeed.",
+        "Because using a Queue eliminates the need for monitoring and retries."
+    ],
 
-        correctAnswer: 2,
+    correctAnswer: 1,
 
-        explanation:
-            "Async and threading are different concurrency models. With async programming, tasks can cooperate by " +
-            "awaiting I/O and allowing an event loop to run other tasks while the current task is waiting. Threading " +
-            "uses multiple threads within a process, allowing different execution paths to make progress concurrently. " +
-            "Neither approach should automatically be treated as 'asynchronous architecture'. A Queue, worker model, " +
-            "threading model and async programming model solve related but different problems."
-    },
+    explanation:
+        "The important benefit is decoupling request acceptance from long-running processing. The API can accept the document and return a job ID while workers process the ingestion in the background. The Queue acts as a buffer when incoming demand is higher than current processing capacity. Workers can then consume jobs at a controlled rate. This improves user experience, protects downstream services and allows the processing layer to scale independently."
+},
 
-    {
-        id: "D129-Q05",
-        day: 129,
-        topic: "Command vs Event",
-        difficulty: "Advanced",
-        type: "Architecture",
+{
+    id: "D129-Q04",
+    day: 129,
+    topic: "Threading vs Async",
+    difficulty: "Advanced",
+    type: "Conceptual",
 
-        question:
-            "Which statement correctly distinguishes a Command from an Event?",
+    question: "Which statement best describes the relationship between async programming and multithreading?",
 
-        options: [
-            "A Command describes something that already happened, while an Event asks another service to do something.",
-            "A Command is an instruction or request to perform an action, while an Event communicates that something has happened.",
-            "There is no architectural difference between them.",
-            "An Event can only ever have one consumer."
-        ],
+    options: [
+        "Async and threading are exactly the same mechanism.",
+        "Async always creates one new thread for every task.",
+        "They are different approaches to concurrency. Async uses cooperative scheduling with an event loop, while threading uses multiple threads as execution paths.",
+        "Threading is only used for databases and async is only used for APIs."
+    ],
 
-        correctAnswer: 1,
+    correctAnswer: 2,
 
-        explanation:
-            "A useful mental model is: Command = instruction; Event = fact. " +
-            "For example, 'GenerateEmbedding' can be treated as a command because the sender is asking a component to " +
-            "perform an action. 'DocumentIngestionCompleted' is an event because it communicates that the ingestion has " +
-            "already completed. Commands are often directed toward a particular handler, while events can be consumed by " +
-            "multiple independent consumers."
-    },
+    explanation:
+        "Async and threading are different concurrency models. Async programming commonly uses an event loop where tasks cooperate by awaiting I/O and allowing other tasks to make progress. Threading uses multiple threads within a process as execution paths. Neither should automatically be treated as the same thing as an asynchronous enterprise architecture."
+},
 
-    {
-        id: "D129-Q06",
-        day: 129,
-        topic: "Event-Driven Architecture",
-        difficulty: "Advanced",
-        type: "Architecture Decision",
+{
+    id: "D129-Q05",
+    day: 129,
+    topic: "Command vs Event",
+    difficulty: "Advanced",
+    type: "Conceptual",
 
-        question:
-            "An Ingestion Service directly calls Notification, Audit, Analytics and five future services whenever a " +
-            "document is successfully processed. What is the strongest architectural reason for introducing an Event Bus?",
+    question: "Which statement correctly distinguishes a Command from an Event?",
 
-        options: [
-            "The Event Bus makes every downstream service faster.",
-            "The Event Bus removes all network latency.",
-            "The Event Bus allows the producer to publish a business event without being tightly coupled to every downstream consumer.",
-            "The Event Bus guarantees that no service will ever fail."
-        ],
+    options: [
+        "A Command describes something that already happened, while an Event asks another service to do something.",
+        "A Command is an instruction or request to perform an action, while an Event communicates that something has happened.",
+        "There is no architectural difference between them.",
+        "An Event can only ever have one consumer."
+    ],
 
-        correctAnswer: 2,
+    correctAnswer: 1,
 
-        explanation:
-            "The key benefit is loose coupling. Instead of the Ingestion Service knowing about every downstream service, " +
-            "it publishes a fact such as DocumentIngestionCompleted. Interested consumers subscribe to or consume that " +
-            "event independently. New consumers can be introduced without necessarily modifying the producer. " +
-            "This improves maintainability and allows different consumers to scale independently. The Event Bus does not " +
-            "remove latency or guarantee success; it introduces its own operational and delivery considerations."
-    },
+    explanation:
+        "A useful mental model is: Command = instruction; Event = fact. GenerateEmbedding can be treated as a command because the sender is asking a component to perform an action. DocumentIngestionCompleted is an event because it communicates that ingestion has already completed. Events can be consumed independently by multiple interested consumers."
+},
 
-    {
-        id: "D129-Q07",
-        day: 129,
-        topic: "Duplicate Events and Idempotency",
-        difficulty: "Advanced",
-        type: "Failure Analysis",
+{
+    id: "D129-Q06",
+    day: 129,
+    topic: "Event-Driven Architecture",
+    difficulty: "Advanced",
+    type: "Architecture",
 
-        question:
-            "A Notification Service receives the same DocumentIngestionCompleted event twice. " +
-            "Why is relying only on OpenTelemetry logs and traces insufficient to solve the problem?",
+    question: "An Ingestion Service directly calls Notification, Audit, Analytics and five future services whenever a document is successfully processed. What is the strongest architectural reason for introducing an Event Bus?",
 
-        options: [
-            "OpenTelemetry cannot capture events.",
-            "Logs and traces can help detect and investigate what happened, but idempotency logic is required to prevent duplicate business processing.",
-            "OpenTelemetry automatically deletes duplicate events.",
-            "Tracing guarantees exactly-once business processing."
-        ],
+    options: [
+        "The Event Bus makes every downstream service faster.",
+        "The Event Bus removes all network latency.",
+        "The Event Bus allows the producer to publish a business event without being tightly coupled to every downstream consumer.",
+        "The Event Bus guarantees that no service will ever fail."
+    ],
 
-        correctAnswer: 1,
+    correctAnswer: 2,
 
-        explanation:
-            "This distinction is extremely important. Observability answers questions such as: What happened? Where did it " +
-            "happen? How long did it take? Which service processed the event? It does not automatically prevent the same " +
-            "business operation from being executed twice. Idempotency is the mechanism that makes repeated processing safe. " +
-            "For example, the consumer can use event_id as an idempotency key and record that EVT-001 has already been " +
-            "processed. If EVT-001 arrives again, the consumer can ignore it rather than sending another notification."
-    },
+    explanation:
+        "The key benefit is loose coupling. Instead of the Ingestion Service knowing about every downstream service, it publishes a fact such as DocumentIngestionCompleted. Interested consumers consume that event independently. New consumers can be introduced without necessarily modifying the producer. This improves maintainability and allows consumers to scale independently."
+},
 
-    {
-        id: "D129-Q08",
-        day: 129,
-        topic: "Event-Driven Failure Handling",
-        difficulty: "Advanced",
-        type: "Architecture Decision",
+{
+    id: "D129-Q07",
+    day: 129,
+    topic: "Duplicate Events and Idempotency",
+    difficulty: "Advanced",
+    type: "Failure Analysis",
 
-        question:
-            "Document ingestion completes successfully and publishes DocumentIngestionCompleted. The Notification Service " +
-            "is temporarily unavailable. Which architecture provides the strongest resilience?",
+    question: "A Notification Service receives the same DocumentIngestionCompleted event twice. Why is relying only on OpenTelemetry logs and traces insufficient to solve the problem?",
 
-        options: [
-            "Make the entire document ingestion transaction fail because Notification is unavailable.",
-            "Keep the event available for later processing according to the messaging system's delivery and retention configuration, and allow the Notification Service to recover and process it later.",
-            "Delete the event immediately because the consumer is unavailable.",
-            "Retry the entire document ingestion process from the beginning."
-        ],
+    options: [
+        "OpenTelemetry cannot capture events.",
+        "Logs and traces can help detect and investigate what happened, but idempotency logic is required to prevent duplicate business processing.",
+        "OpenTelemetry automatically deletes duplicate events.",
+        "Tracing guarantees exactly-once business processing."
+    ],
 
-        correctAnswer: 1,
+    correctAnswer: 1,
 
-        explanation:
-            "Notification is a downstream concern and should not necessarily cause already-completed document ingestion to " +
-            "fail. In an event-driven architecture, the messaging infrastructure can retain the event according to its " +
-            "delivery and retention configuration. When Notification recovers, it can consume the event. This protects the " +
-            "core ingestion workflow from an independent downstream failure. However, the architecture still needs to " +
-            "define retry behavior, retention, dead-letter handling, idempotency and observability. The exact guarantee " +
-            "depends on the messaging technology and its configuration."
+    explanation:
+        "Observability answers questions such as what happened, where it happened and how long it took. It does not automatically prevent duplicate business processing. Idempotency is the mechanism that makes repeated processing safe. A consumer can use event_id as an idempotency key and record that the event has already been processed."
+},
+
+{
+    id: "D129-Q08",
+    day: 129,
+    topic: "Event-Driven Failure Handling",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Document ingestion completes successfully and publishes DocumentIngestionCompleted. The Notification Service is temporarily unavailable. Which architecture provides the strongest resilience?",
+
+    options: [
+        "Make the entire document ingestion transaction fail because Notification is unavailable.",
+        "Keep the event available for later processing according to the messaging system's delivery and retention configuration, and allow Notification to recover and process it later.",
+        "Delete the event immediately because the consumer is unavailable.",
+        "Retry the entire document ingestion process from the beginning."
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "Notification is a downstream concern and should not necessarily cause already-completed document ingestion to fail. A durable messaging system can retain the event according to its delivery and retention configuration. When Notification recovers, it can consume the event. Retry, retention, dead-letter handling and idempotency still need to be designed."
+},
+
+{
+    id: "D129-Q09",
+    day: 129,
+    topic: "Queue",
+    difficulty: "Intermediate",
+    type: "Direct",
+
+    question: "What is the primary purpose of a Queue in a worker-based architecture?",
+
+    options: [
+        "To execute business logic",
+        "To store and manage work waiting to be processed",
+        "To create multiple threads",
+        "To guarantee that every job succeeds"
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "A Queue primarily manages work waiting to be processed. It decouples the producer that submits work from the consumer that processes it. The Queue itself does not execute business logic and does not automatically create threads or guarantee success."
+},
+
+{
+    id: "D129-Q10",
+    day: 129,
+    topic: "Worker",
+    difficulty: "Intermediate",
+    type: "Direct",
+
+    question: "What is the responsibility of a Worker in a Queue-based architecture?",
+
+    options: [
+        "Accept HTTP requests from users",
+        "Store all application logs",
+        "Consume jobs from the Queue and perform the required processing",
+        "Create the Queue"
+    ],
+
+    correctAnswer: 2,
+
+    explanation:
+        "The Worker consumes work from the Queue and executes the processing logic. In document ingestion this could include loading the document, chunking it, generating embeddings and saving them to a vector database."
+},
+
+{
+    id: "D129-Q11",
+    day: 129,
+    topic: "Multithreading",
+    difficulty: "Intermediate",
+    type: "Direct",
+
+    question: "What does multithreading provide in the context of a Queue-based worker system?",
+
+    options: [
+        "A mechanism to store jobs",
+        "Multiple execution paths that can process work concurrently",
+        "A guarantee of exactly-once processing",
+        "A replacement for the Queue"
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "Multithreading provides multiple execution paths within a process. Several worker threads can consume different jobs from a Queue and make progress concurrently. Threading does not replace the Queue and does not automatically provide exactly-once processing."
+},
+
+{
+    id: "D129-Q12",
+    day: 129,
+    topic: "Queue vs Worker",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Which mental model best separates Queue and Worker responsibilities?",
+
+    options: [
+        "Queue executes the work; Worker stores the work",
+        "Queue manages waiting work; Worker processes the work",
+        "Queue creates users; Worker authenticates users",
+        "Queue monitors failures; Worker provides observability"
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "A useful architectural mental model is: Queue = where work waits; Worker = who processes the work. Keeping these responsibilities separate allows the system to buffer incoming demand and independently scale the processing layer."
+},
+
+{
+    id: "D129-Q13",
+    day: 129,
+    topic: "Async Programming",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Why should you NOT think of async as simply meaning another thread?",
+
+    options: [
+        "Because async is only available in Java",
+        "Because async and threading are different concurrency models",
+        "Because async cannot perform I/O",
+        "Because threads cannot execute concurrently"
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "Async programming and threading are different concurrency models. Async commonly uses an event loop where tasks yield control while waiting for I/O. Threading uses multiple threads as execution paths. They can both support concurrency, but the underlying execution model is different."
+},
+
+{
+    id: "D129-Q14",
+    day: 129,
+    topic: "Worker Scaling",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Your document ingestion Queue has 50,000 jobs waiting. You increase workers from 5 to 100, but the embedding service can only handle 10 concurrent requests. What is the biggest risk?",
+
+    options: [
+        "The Queue will automatically disappear",
+        "The workers may overwhelm the embedding service and increase failures or throttling",
+        "The system will become synchronous",
+        "The workers will stop consuming the Queue permanently"
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "Increasing workers does not automatically increase downstream capacity. If the embedding service can handle only 10 concurrent requests, 100 workers may create excessive concurrency, causing throttling, timeouts or failures. Worker scaling must consider downstream capacity, rate limits, backpressure and resource constraints."
+},
+
+{
+    id: "D129-Q15",
+    day: 129,
+    topic: "Queue Blocking",
+    difficulty: "Advanced",
+    type: "Code Analysis",
+
+    question: "A worker starts before any documents have been submitted. It executes queue.get() and appears to do nothing. What is most likely happening?",
+
+    options: [
+        "The worker has crashed",
+        "The Queue has deleted the worker",
+        "The worker is blocked waiting for a job",
+        "The Python interpreter has stopped"
+    ],
+
+    correctAnswer: 2,
+
+    explanation:
+        "A normal blocking Queue.get() waits when no item is available. The worker is still alive; it is simply waiting for a producer to place a job into the Queue. When queue.put(job) occurs, the waiting worker can continue."
+},
+
+{
+    id: "D129-Q16",
+    day: 129,
+    topic: "Event Bus",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "The Ingestion Service completes a document and publishes DocumentIngestionCompleted. Notification, Audit and Analytics all need to react independently. Why is an Event Bus appropriate?",
+
+    options: [
+        "It forces the three consumers to execute in a fixed sequence",
+        "It allows the producer to publish the event while independent consumers process their own responsibilities",
+        "It eliminates the need for consumers",
+        "It guarantees that all consumers process the event at exactly the same time"
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "An Event Bus enables loose coupling between the producer and multiple consumers. The Ingestion Service publishes the business event without directly calling Notification, Audit and Analytics. Each consumer can independently process the event, scale independently and have its own failure-handling strategy."
+},
+
+{
+    id: "D129-Q17",
+    day: 129,
+    topic: "Consumer Failure",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Document ingestion succeeds, but the Notification consumer is unavailable for 20 minutes. What should ideally happen in a resilient event-driven design?",
+
+    options: [
+        "Roll back the completed document ingestion",
+        "Delete the event",
+        "Keep the event available according to the messaging system's delivery and retention configuration so Notification can process it later",
+        "Restart the entire ingestion workflow"
+    ],
+
+    correctAnswer: 2,
+
+    explanation:
+        "The Notification consumer is a downstream concern. Its temporary failure should not necessarily invalidate completed ingestion. A durable messaging system can retain the event for later processing. Exact behavior depends on the messaging technology, retention policy, acknowledgement model and retry configuration."
+},
+
+{
+    id: "D129-Q18",
+    day: 129,
+    topic: "Idempotency",
+    difficulty: "Advanced",
+    type: "Failure Analysis",
+
+    question: "The same DocumentIngestionCompleted event is delivered twice because the consumer crashed after performing the business action but before acknowledging the message. What should the consumer use to prevent duplicate business processing?",
+
+    options: [
+        "Only CPU metrics",
+        "Only distributed tracing",
+        "Idempotency using a unique event or business transaction identifier",
+        "A larger Queue"
+    ],
+
+    correctAnswer: 2,
+
+    explanation:
+        "A consumer can crash after performing the business action but before acknowledging the message. The messaging system may therefore deliver the event again. The consumer should use an idempotency key such as event_id or transaction_id to determine whether the business operation has already been completed. Observability helps investigate the situation, but idempotency protects the business operation itself."
+},
+
+{
+    id: "D129-Q19",
+    day: 129,
+    topic: "Command vs Event",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Which of the following is best modeled as an Event rather than a Command?",
+
+    options: [
+        "GenerateEmbedding for document DOC-001",
+        "SendNotification for JOB-001",
+        "DocumentIngestionCompleted for JOB-001",
+        "RetryDocumentIngestion for JOB-001"
+    ],
+
+    correctAnswer: 2,
+
+    explanation:
+        "DocumentIngestionCompleted describes something that has already happened, so it is a fact/event. GenerateEmbedding, SendNotification and RetryDocumentIngestion are instructions asking another component to perform an action, so they are better modeled as commands."
+},
+
+{
+    id: "D129-Q20",
+    day: 129,
+    topic: "End-to-End Architecture",
+    difficulty: "Expert",
+    type: "Architecture",
+
+    question: "A user uploads a document. The API should respond quickly, ingestion may take several minutes, multiple workers process jobs, embeddings are generated by a downstream service, and Notification, Audit and Analytics should independently react when ingestion completes. Which architecture best represents the design?",
+
+    options: [
+        "API synchronously performs every operation and directly calls all downstream services",
+        "API accepts the request and creates request context, places an ingestion job on a Queue, workers process the job, a completion event is published, and independent consumers react to the event",
+        "API waits until all downstream consumers complete before responding",
+        "API sends the document directly to every downstream service simultaneously"
+    ],
+
+    correctAnswer: 1,
+
+    explanation:
+        "The second option provides the strongest separation of concerns. The synchronous API layer accepts the request and provides a job or request identifier. The Queue buffers work and decouples request acceptance from long-running ingestion. Workers consume and process jobs. Once ingestion completes, the service publishes a business event. Notification, Audit and Analytics consume that event independently. Request context and distributed tracing provide lifecycle visibility, while retry, idempotency and dead-letter handling address failure scenarios. This provides better scalability, resilience and maintainability than tightly coupling every operation into one synchronous workflow."
     }
 
   
