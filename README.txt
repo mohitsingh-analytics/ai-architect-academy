@@ -1,4 +1,4 @@
-MOHIT AI ARCHITECT ACADEMY — V3 DEEP UNDERSTANDING BANK
+AI ARCHITECT ACADEMY — V3 DEEP UNDERSTANDING BANK
 
 Question philosophy:
 These questions are intentionally harder than recall-based MCQs.
