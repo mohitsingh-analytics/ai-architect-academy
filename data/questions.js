@@ -1765,7 +1765,544 @@ window.QUESTION_BANK = [
 
     explanation:
         "The second option provides the strongest separation of concerns. The synchronous API layer accepts the request and provides a job or request identifier. The Queue buffers work and decouples request acceptance from long-running ingestion. Workers consume and process jobs. Once ingestion completes, the service publishes a business event. Notification, Audit and Analytics consume that event independently. Request context and distributed tracing provide lifecycle visibility, while retry, idempotency and dead-letter handling address failure scenarios. This provides better scalability, resilience and maintainability than tightly coupling every operation into one synchronous workflow."
-    }
+    },
 
+
+// ============================================================
+// DAY 129–133 — DEEP ARCHITECTURE QUESTION BANK
+// ============================================================
+
+{
+    id: "D129-D01",
+    day: 129,
+    topic: "Event-Driven Architecture",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "A document ingestion service publishes a DocumentProcessed event. The notification service is temporarily unavailable. What is the strongest architectural reason why document ingestion should normally still be considered successful?",
+
+    options: [
+        "Notification is a separate concern and should not determine whether ingestion succeeded",
+        "Notifications are never important to users",
+        "The queue automatically guarantees that every notification will succeed",
+        "The ingestion service should wait indefinitely until notification succeeds"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "Notification is a separate responsibility from document ingestion. Coupling the two synchronously would allow a notification failure to affect the core ingestion transaction. A decoupled event-driven design allows ingestion to complete while the notification event can be retried independently. The business may still need to communicate delayed notification status to users."
+},
+
+{
+    id: "D129-D02",
+    day: 129,
+    topic: "Queue vs Worker",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Which mental model best describes the relationship between a queue and a worker?",
+
+    options: [
+        "The queue performs the business operation while the worker stores requests",
+        "The queue holds waiting work while the worker performs the work",
+        "The queue replaces the worker when the worker is unavailable",
+        "The worker stores events permanently while the queue provides observability"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "The queue acts as a buffer for work waiting to be processed. Workers consume jobs from the queue and perform the actual processing. This separation allows incoming demand and processing capacity to be scaled independently."
+},
+
+{
+    id: "D129-D03",
+    day: 129,
+    topic: "Event-Driven Architecture",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "You have one DocumentProcessed event consumed by Notification, Audit and Analytics services. The Analytics service suddenly receives 10 times its normal traffic. What is the main architectural advantage of separating these consumers?",
+
+    options: [
+        "The producer automatically becomes faster",
+        "Analytics can potentially scale independently without scaling Notification and Audit",
+        "All consumers must now process events at exactly the same speed",
+        "The event becomes permanently stored in application memory"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "Loose coupling allows each consumer to scale and fail independently. A high Analytics workload does not inherently require Notification or Audit to scale at the same rate. This is one of the key benefits of event-driven architecture."
+},
+
+{
+    id: "D129-D04",
+    day: 129,
+    topic: "OpenTelemetry",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "A user reports that document ingestion took 40 seconds. The API, queue, worker, embedding service and vector database are all separate components. Which approach gives the strongest way to trace the request across these components?",
+
+    options: [
+        "Only print the document name in every service",
+        "Use distributed tracing with propagated trace and span context",
+        "Increase the API timeout to 60 seconds",
+        "Store all logs in the browser"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "Distributed tracing allows one request to be followed across multiple services. A trace represents the overall request journey while spans represent individual operations or service calls. OpenTelemetry provides standard instrumentation and context propagation for this purpose."
+},
+
+{
+    id: "D129-D05",
+    day: 129,
+    topic: "Failure Isolation",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "The embedding service is unavailable for 10 minutes. Your document ingestion API receives thousands of uploads during this period. Which design best protects the system?",
+
+    options: [
+        "Keep every HTTP request open until embeddings succeed",
+        "Reject every upload permanently",
+        "Accept the requests, buffer work, retry asynchronously and use a circuit breaker when the failure threshold is reached",
+        "Restart the entire platform every time the embedding service fails"
+    ],
+
+    correctAnswer: 2,
+
+    explanation: "The API should avoid keeping users synchronously blocked by a downstream failure. Queueing provides buffering, asynchronous workers provide controlled processing, retries address temporary failures, and a circuit breaker prevents repeatedly hammering an unhealthy dependency."
+},
+
+// ---------------- DAY 130 ----------------
+
+{
+    id: "D130-D01",
+    day: 130,
+    topic: "Idempotency",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "A worker successfully saves embeddings to the vector database but crashes before acknowledging the queue message. The message is delivered again. What is the most important protection?",
+
+    options: [
+        "Assume the queue will detect the duplicate automatically",
+        "Use idempotent processing so the repeated delivery does not create an unintended duplicate business operation",
+        "Delete the queue immediately",
+        "Disable retries"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "At-least-once delivery can result in the same message being delivered again. The worker therefore needs an idempotency mechanism that can recognize an operation already completed or safely repeat it without creating an incorrect business result."
+},
+
+{
+    id: "D130-D02",
+    day: 130,
+    topic: "Idempotency vs Observability",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Why should logs and distributed traces normally not be the authoritative source for deciding whether a business operation has already been processed?",
+
+    options: [
+        "Logs cannot contain timestamps",
+        "Observability explains what happened but durable business state should determine whether an operation should execute",
+        "Traces are only useful in development",
+        "Metrics always contain more information than databases"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "Logs, metrics and traces are primarily observability mechanisms. They help engineers understand system behavior. Idempotency decisions should normally rely on durable processing state, unique constraints, idempotency records or equivalent authoritative mechanisms."
+},
+
+{
+    id: "D130-D03",
+    day: 130,
+    topic: "ACK vs Idempotency",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Why is acknowledging a queue message not equivalent to proving that a business transaction was completed?",
+
+    options: [
+        "ACK only concerns message consumption; business state may require separate durable confirmation",
+        "ACK always happens before the message is received",
+        "ACK is only used for authentication",
+        "ACK automatically rolls back database transactions"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "Message acknowledgement and business transaction state are related but different concerns. A worker generally needs to ensure the required business operation has reached a safe state before acknowledging the message, otherwise a failure could cause data loss or inconsistent processing."
+},
+
+{
+    id: "D130-D04",
+    day: 130,
+    topic: "Exactly Once Processing",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Why do production systems often prefer at-least-once delivery combined with idempotent processing instead of assuming exactly-once execution everywhere?",
+
+    options: [
+        "Because duplicate processing is always harmless",
+        "Because distributed failures can create uncertainty about whether a remote operation completed before a worker failed",
+        "Because exactly-once delivery is faster",
+        "Because queues cannot support acknowledgements"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "A worker can perform a remote operation successfully and then crash before acknowledging the message. The broker may redeliver the message even though the business operation already happened. Designing for at-least-once delivery plus idempotency handles this uncertainty more reliably."
+},
+
+{
+    id: "D130-D05",
+    day: 130,
+    topic: "Race Conditions",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Two workers receive the same event at almost exactly the same time. Both check the idempotency table and initially see that the event does not exist. What problem can occur?",
+
+    options: [
+        "Both workers may process the same operation because the check and insert were not atomic",
+        "The queue automatically merges both workers",
+        "The event becomes impossible to process",
+        "The trace ID automatically prevents the race"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "A simple read-then-write check can have a race condition. Both workers may observe the absence of the record before either inserts it. Atomic insert-if-not-exists behavior, unique constraints, locks or equivalent concurrency controls can prevent duplicate business execution."
+},
+
+// ---------------- DAY 131 ----------------
+
+{
+    id: "D131-D01",
+    day: 131,
+    topic: "Event Ordering",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "A consumer receives DocumentUploaded, EmbeddingCreated, DocumentParsed. What is the main architectural risk?",
+
+    options: [
+        "The event names are too long",
+        "Embedding processing may occur before its business prerequisite has completed",
+        "The queue automatically deletes DocumentParsed",
+        "Distributed tracing cannot work with events"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "Arrival order is not necessarily business order in distributed systems. If EmbeddingCreated depends on DocumentParsed, the consumer needs state, sequencing or dependency handling to prevent invalid processing."
+},
+
+{
+    id: "D131-D02",
+    day: 131,
+    topic: "Event Ordering",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "A consumer's current sequence is 2, but it receives an event with sequence 4. Sequence 3 has not been observed. What is the most appropriate default response when event 4 depends on event 3?",
+
+    options: [
+        "Process event 4 immediately regardless of state",
+        "Permanently delete event 4",
+        "Hold or retry event 4 while attempting to resolve the missing prerequisite",
+        "Treat event 4 as a duplicate"
+    ],
+
+    correctAnswer: 2,
+
+    explanation: "If sequence 4 depends on sequence 3, processing it immediately could create an invalid state. A robust design can temporarily hold or retry it, while also using timeout, reconciliation or DLQ mechanisms if the missing event never arrives."
+},
+
+{
+    id: "D131-D03",
+    day: 131,
+    topic: "Event Ordering",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Why should timestamps alone not normally be used as the authoritative mechanism for business event ordering?",
+
+    options: [
+        "Timestamps cannot be stored in JSON",
+        "Events can be produced concurrently and timestamps do not necessarily express causal or business dependency",
+        "Timestamps are only available in databases",
+        "All distributed systems use exactly the same clock"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "Multiple events can occur concurrently, clocks can differ, and an event's timestamp describes when it was recorded rather than necessarily establishing business causality. Sequence numbers, versions and durable state can provide stronger ordering semantics where required."
+},
+
+{
+    id: "D131-D04",
+    day: 131,
+    topic: "Idempotency and Ordering",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Which statement best distinguishes idempotency from event ordering?",
+
+    options: [
+        "Idempotency asks whether an operation can safely handle duplicate delivery; ordering asks whether events are arriving in the required business sequence",
+        "Idempotency and ordering are exactly the same concept",
+        "Ordering only applies to databases",
+        "Idempotency guarantees that events always arrive in order"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "These are separate concerns. Idempotency protects against repeated delivery or repeated execution. Ordering handles dependencies between events that must be processed according to business sequence."
+},
+
+{
+    id: "D131-D05",
+    day: 131,
+    topic: "Missing Events",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Event 4 is held because event 3 is missing. After repeated retries, event 3 still never arrives. What should a production system consider?",
+
+    options: [
+        "Wait forever",
+        "Delete event 4 silently",
+        "Use timeout/reconciliation/DLQ and alert operations rather than waiting indefinitely",
+        "Process event 4 and pretend event 3 occurred"
+    ],
+
+    correctAnswer: 2,
+
+    explanation: "Waiting forever creates stuck workflows. A production design should have bounded waiting, retry policies, DLQ or reconciliation mechanisms and operational visibility so missing events can be investigated and recovered."
+},
+
+// ---------------- DAY 132 ----------------
+
+{
+    id: "D132-D01",
+    day: 132,
+    topic: "Event Replay",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "An embedding model was incorrectly configured for documents processed between 10 AM and 12 PM. What is the strongest recovery strategy?",
+
+    options: [
+        "Ask every user to upload the documents again",
+        "Delete all documents and start over",
+        "Identify affected processing history/version and perform a controlled replay",
+        "Ignore the issue because the original transactions completed"
+    ],
+
+    correctAnswer: 2,
+
+    explanation: "A controlled replay allows the system to identify exactly which documents were affected and reprocess them without requiring users to repeat the entire workflow. It also preserves auditability and limits unnecessary work."
+},
+
+{
+    id: "D132-D02",
+    day: 132,
+    topic: "Replay vs Duplicate",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Why should an intentional replay be distinguishable from accidental duplicate delivery?",
+
+    options: [
+        "Because replay is an intentional new processing operation while duplicate delivery is an unexpected repeated delivery",
+        "Because replay should always bypass security",
+        "Because duplicate messages should always be deleted before inspection",
+        "Because replay cannot use the same historical event"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "Normal idempotency should protect against accidental duplicate delivery. A replay is an intentional request to perform processing again, often using the same historical input. A separate replay identifier or operation context allows both requirements to coexist safely."
+},
+
+{
+    id: "D132-D03",
+    day: 132,
+    topic: "Versioning",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "You need to find documents that were embedded using embedding-v1 so they can be migrated to embedding-v2. Which metadata is most useful?",
+
+    options: [
+        "Only the document filename",
+        "Embedding model/version together with processing metadata",
+        "Only the user's browser information",
+        "Only the current HTTP status code"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "Model/version metadata provides a direct way to identify which artifacts were produced by the old configuration. Processing timestamps and document identifiers can further narrow and validate the replay candidate set."
+},
+
+{
+    id: "D132-D04",
+    day: 132,
+    topic: "Current State vs Event History",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Which statement best describes current state versus event history?",
+
+    options: [
+        "Current state describes where the business process is now; event history describes the changes/events that led to that state",
+        "Current state is always more detailed than event history",
+        "Event history only contains technical logs",
+        "They are interchangeable representations"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "Current state answers what is true now. Event history provides the sequence of business events that occurred and can support audit, reconstruction, debugging and replay."
+},
+
+{
+    id: "D132-D05",
+    day: 132,
+    topic: "Controlled Replay",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "A replay operation targets 50,000 completed documents. Which approach provides the strongest control?",
+
+    options: [
+        "Reset every document to an initial state manually",
+        "Create a controlled replay operation with selection criteria, replay IDs, monitoring and bounded execution",
+        "Disable idempotency globally",
+        "Delete the event history after replay"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "Controlled replay should be explicit, auditable and bounded. Selection criteria identify the intended population, replay IDs distinguish intentional reprocessing, and monitoring provides operational visibility."
+},
+
+// ---------------- DAY 133 ----------------
+
+{
+    id: "D133-D01",
+    day: 133,
+    topic: "Event Sourcing",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "What is the key difference between an event-driven architecture and event sourcing?",
+
+    options: [
+        "Event-driven architecture describes communication through events; event sourcing describes using events as the durable source of business state/history",
+        "They are exactly the same architecture",
+        "Event sourcing only means using a queue",
+        "Event-driven architecture requires replacing every database"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "Event-driven architecture is primarily about how components communicate. Event sourcing is a persistence strategy where the sequence of business events becomes the source from which current state can be reconstructed."
+},
+
+{
+    id: "D133-D02",
+    day: 133,
+    topic: "Event Sourcing",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "An enterprise AI platform needs detailed audit history, replay, compliance investigations and reconstruction of document processing. Which statement is strongest?",
+
+    options: [
+        "Event sourcing may be valuable for the relevant business lifecycle, but it should not automatically be applied to every part of the platform",
+        "Every database must immediately be replaced with an event store",
+        "Event sourcing should never be used for AI",
+        "Audit requirements automatically mean every table must become event sourced"
+    ],
+
+    correctAnswer: 0,
+
+    explanation: "Event sourcing is most valuable when historical business events themselves provide meaningful value. It introduces additional complexity, so architects should apply it selectively where the benefits justify the operational and design costs."
+},
+
+{
+    id: "D133-D03",
+    day: 133,
+    topic: "Materialized Views",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "Your event store contains the complete history of 10 million documents. A dashboard needs the current status of all indexed documents. What is the strongest approach?",
+
+    options: [
+        "Replay all events every time the dashboard loads",
+        "Create a materialized/read view representing the current state needed by the dashboard",
+        "Delete the event store after every query",
+        "Ask users to wait for full event reconstruction"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "A materialized view provides an optimized representation of current state for queries. The event history can remain available for replay and audit while the read path avoids reconstructing millions of histories for every request."
+},
+
+{
+    id: "D133-D04",
+    day: 133,
+    topic: "State vs Event",
+    difficulty: "Advanced",
+    type: "Conceptual",
+
+    question: "Which example is a business event rather than current state?",
+
+    options: [
+        "document.status = INDEXED",
+        "DocumentIndexed",
+        "document.current_status = COMPLETED",
+        "document.is_available = true"
+    ],
+
+    correctAnswer: 1,
+
+    explanation: "DocumentIndexed represents something that happened. The other examples describe the current condition of the document after processing."
+},
+
+{
+    id: "D133-D05",
+    day: 133,
+    topic: "Event Sourcing",
+    difficulty: "Advanced",
+    type: "Situational",
+
+    question: "A small internal application has 50 users, simple CRUD operations and little need for audit history or replay. An architect proposes full event sourcing. What is the strongest response?",
+
+    options: [
+        "Accept it because event sourcing is always more scalable",
+        "Reject it because event sourcing can never be used for internal applications",
+        "Evaluate whether the additional complexity is justified by actual business requirements",
+        "Use event sourcing only because it is popular in distributed systems"
+    ],
+
+    correctAnswer: 2,
+
+    explanation: "Architecture should be driven by requirements and trade-offs. Event sourcing introduces additional complexity around event storage, schema evolution, replay and state reconstruction. A simple state-based design may be more appropriate when historical events have little business value."
+}
   
 ];
